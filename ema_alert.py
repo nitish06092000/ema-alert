@@ -2,13 +2,12 @@ import os, time, requests, pandas as pd
 
 SYMBOLS = (os.getenv("SYMBOLS") or "BTCUSD").split(",")
 BASE = os.getenv("DELTA_BASE") or "https://api.india.delta.exchange"
-PHONE = os.environ["WA_PHONE"]
-APIKEY = os.environ["WA_APIKEY"]
+TOKEN = os.environ["TG_TOKEN"]
+CHAT = os.environ["TG_CHAT_ID"]
 
-def whatsapp(text):
-    requests.get("https://api.callmebot.com/whatsapp.php",
-                 params={"phone": PHONE, "text": text, "apikey": APIKEY},
-                 timeout=20)
+def notify(text):
+    requests.post(f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+                  data={"chat_id": CHAT, "text": text}, timeout=20)
 
 def check(sym):
     now = int(time.time())
@@ -21,13 +20,12 @@ def check(sym):
     P, A, B = df.iloc[-3], df.iloc[-2], df.iloc[-1]
 
     if P.close < P.ema and A.close > A.ema and B.low > B.ema:
-        whatsapp(f"{sym} 1H: 50 EMA UPAR break + confirm. Close {B.close}")
+        notify(f"{sym} 1H: 50 EMA UPAR break + confirm. Close {B.close}")
     elif P.close > P.ema and A.close < A.ema and B.high < B.ema:
-   
-    whatsapp(f"{sym} 1H: 50 EMA NEECHE break + confirm. Close {B.close}")
+        notify(f"{sym} 1H: 50 EMA NEECHE break + confirm. Close {B.close}")
 
 if os.getenv("TEST_MSG"):
-    whatsapp("Test: EMA alert bot chal raha hai")
+    notify("Test: EMA alert bot chal raha hai")
 
 for s in SYMBOLS:
     try:
