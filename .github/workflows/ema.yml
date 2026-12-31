@@ -1,0 +1,21 @@
+name: EMA Alert
+on:
+  schedule:
+    - cron: "2 * * * *"
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests pandas
+      - run: python ema_alert.py
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          SYMBOLS: ${{ secrets.SYMBOLS }}
+          DELTA_BASE: ${{ secrets.DELTA_BASE }}
+          TEST_MSG: ${{ github.event_name == 'workflow_dispatch' && 'yes' || '' }}
