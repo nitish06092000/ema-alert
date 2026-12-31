@@ -12,8 +12,8 @@ IST = ZoneInfo("Asia/Kolkata")
 
 TF = "5m"        # candle timeframe
 TF_SEC = 300     # 5 minute = 300 second
-EMA_LEN = 200    # kaunsi EMA
-CANDLES = 1000   # kitni candles laani hain (EMA settle hone ke liye)
+MA_LEN = 200     # chart wali MA ki length
+CANDLES = 1000   # kitni candles laani hain
 
 def notify(text, silent=False):
     r = requests.post(f"https://api.telegram.org/bot{TOKEN}/sendMessage",
@@ -39,15 +39,15 @@ def check(sym, state):
         "symbol": sym, "resolution": TF,
         "start": now - CANDLES * TF_SEC, "end": now}, timeout=20).json()["result"]
     df = pd.DataFrame(res).sort_values("time").reset_index(drop=True)
-    df = df[df["time"] + TF_SEC <= now]
-    if len(df) < EMA_LEN + 20:
+    df = df[df["time"] + TF_SEC <= now].reset_index(drop=True)
+    if len(df) < MA_LEN + 20:
         return False
-    df["ema"] = df["close"].ewm(span=EMA_LEN, adjust=False).mean()
+    df["ma"] = df["close"].rolling(MA_LEN).mean()
     P, A, B = df.iloc[-3], df.iloc[-2], df.iloc[-1]
 
-    if P.close < P.ema and A.close > A.ema and B.low > B.ema:
+    if P.close < P.ma and A.close > A.ma and B.low > B.ma:
         signal = "UP"
-    elif P.close > P.ema and A.close < A.ema and B.high < B.ema:
+    elif P.close > P.ma and A.close < A.ma and B.high < B.ma:
         signal = "DOWN"
     else:
         return False
@@ -59,15 +59,15 @@ def check(sym, state):
     closed_at = datetime.fromtimestamp(int(B.time) + TF_SEC, IST).strftime("%d %b, %H:%M")
     if signal == "UP":
         msg = (f"🟢 {sym} (5M)\n"
-               f"200 EMA UPAR break confirm hua\n\n"
+               f"200 MA UPAR break confirm hua\n\n"
                f"✅ Upar ka trade (LONG) le sakte ho\n\n"
-               f"Close: {B.close}\n200 EMA: {B.ema:.2f}\n"
+               f"Close: {B.close}\n200 MA: {B.ma:.2f}\n"
                f"Confirm candle low: {B.low}\nCandle close: {closed_at} IST")
     else:
         msg = (f"🔴 {sym} (5M)\n"
-               f"200 EMA NEECHE break confirm hua\n\n"
+               f"200 MA NEECHE break confirm hua\n\n"
                f"✅ Neeche ka trade (SHORT) le sakte ho\n\n"
-               f"Close: {B.close}\n200 EMA: {B.ema:.2f}\n"
+               f"Close: {B.close}\n200 MA: {B.ma:.2f}\n"
                f"Confirm candle high: {B.high}\nCandle close: {closed_at} IST")
     notify(msg)
     state[sym] = key
@@ -77,7 +77,7 @@ state = load_state()
 alert_sent = False
 
 if os.getenv("TEST_MSG"):
-    notify("Test: EMA alert bot chal raha hai")
+    notify("Test: MA alert bot chal raha hai")
 
 try:
     for s in SYMBOLS:
