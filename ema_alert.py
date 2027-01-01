@@ -6,7 +6,7 @@ SYMBOLS = [s.strip() for s in (os.getenv("SYMBOLS") or "BTCUSD").split(",") if s
 BASE = os.getenv("DELTA_BASE") or "https://api.india.delta.exchange"
 TOKEN = os.environ["TG_TOKEN"]
 CHAT = os.environ["TG_CHAT_ID"]
-HEARTBEAT = (os.getenv("HEARTBEAT") or "on").lower() == "on"
+HEARTBEAT = (os.getenv("HEARTBEAT") or "off").lower() == "on"
 STATE_FILE = "state.json"
 IST = ZoneInfo("Asia/Kolkata")
 
